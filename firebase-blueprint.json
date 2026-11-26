@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "WorkPiece": {
+      "title": "WorkPiece",
+      "description": "A handcrafted furniture work item displayed in the shared Laaroussi office showcase.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "description": "Shared studio workspace identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^laaroussi-studio$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Furniture piece display name.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary catalog category.",
+          "enum": [
+            "Chairs",
+            "Tables",
+            "Sofas",
+            "Desks",
+            "Storage",
+            "Beds",
+            "Lighting",
+            "Decor"
+          ]
+        },
+        "furnitureType": {
+          "type": "string",
+          "description": "Specific A-W furniture classification.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "price": {
+          "type": "number",
+          "description": "Reference price in base numeric units."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Primary furniture image URL or compressed inline data URI.",
+          "minLength": 1,
+          "maxLength": 450000
+        },
+        "dimensions": {
+          "type": "string",
+          "description": "Piece dimensions string.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "materials": {
+          "type": "string",
+          "description": "Craftsmanship materials summary.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "notes": {
+          "type": "string",
+          "description": "Studio notes for client walkthroughs.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "year": {
+          "type": "string",
+          "description": "Archive year.",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "UID of the coworker who created this item.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the coworker who last modified this item.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedByName": {
+          "type": "string",
+          "description": "Display name of the coworker who last modified this item.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "title",
+        "category",
+        "price",
+        "imageUrl",
+        "year",
+        "createdByUid",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkView": {
+      "title": "WorkView",
+      "description": "An individual angle photo belonging to a shared furniture work piece.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "description": "Shared studio workspace identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^laaroussi-studio$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Angle label such as Front, Side, Back, 3/4 Angle, or Detail.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Angle image URL or compressed inline data URI.",
+          "minLength": 1,
+          "maxLength": 450000
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Zero-based display order among the piece's views."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the coworker who uploaded or updated this view.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "workspaceId",
+        "label",
+        "imageUrl",
+        "sortOrder",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/works/{workId}": {
+      "schema": {
+        "$ref": "#/entities/WorkPiece"
+      },
+      "description": "Shared office catalog of handcrafted furniture pieces synchronized across all coworkers."
+    },
+    "/works/{workId}/views/{viewId}": {
+      "schema": {
+        "$ref": "#/entities/WorkView"
+      },
+      "description": "Multi-angle view photos for each shared furniture work piece."
+    }
+  }
+}

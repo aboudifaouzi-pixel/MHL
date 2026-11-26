@@ -1,0 +1,189 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['Chairs', 'Tables', 'Sofas', 'Desks', 'Storage', 'Beds', 'Lighting', 'Decor'];
+    }
+
+    function isValidWork(data) {
+      return data.keys().hasAll([
+        'workspaceId',
+        'title',
+        'category',
+        'price',
+        'imageUrl',
+        'year',
+        'createdByUid',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'workspaceId',
+        'title',
+        'category',
+        'furnitureType',
+        'price',
+        'imageUrl',
+        'dimensions',
+        'materials',
+        'notes',
+        'year',
+        'createdByUid',
+        'updatedByUid',
+        'updatedByName',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.workspaceId is string && data.workspaceId == 'laaroussi-studio'
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.category is string && isValidCategory(data.category)
+      && (!('furnitureType' in data) || (data.furnitureType is string && data.furnitureType.size() <= 80))
+      && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 100000000
+      && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 450000
+      && (!('dimensions' in data) || (data.dimensions is string && data.dimensions.size() <= 120))
+      && (!('materials' in data) || (data.materials is string && data.materials.size() <= 200))
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+      && data.year is string && data.year.size() >= 1 && data.year.size() <= 16
+      && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+      && data.updatedByUid is string && data.updatedByUid == request.auth.uid
+      && (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 120))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkView(data) {
+      return data.keys().hasAll([
+        'workspaceId',
+        'label',
+        'imageUrl',
+        'sortOrder',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'workspaceId',
+        'label',
+        'imageUrl',
+        'sortOrder',
+        'updatedByUid',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.workspaceId is string && data.workspaceId == 'laaroussi-studio'
+      && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+      && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 450000
+      && (data.sortOrder is int || data.sortOrder is float) && data.sortOrder >= 0 && data.sortOrder <= 100
+      && data.updatedByUid is string && data.updatedByUid == request.auth.uid
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /works/{workId} {
+      allow get: if isVerifiedUser()
+        && isValidId(workId)
+        && existing().workspaceId == 'laaroussi-studio';
+
+      allow list: if isVerifiedUser()
+        && existing().workspaceId == 'laaroussi-studio';
+
+      allow create: if isVerifiedUser()
+        && isValidId(workId)
+        && isValidWork(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(workId)
+        && isValidWork(incoming())
+        && existing().workspaceId == 'laaroussi-studio'
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'furnitureType',
+          'price',
+          'imageUrl',
+          'dimensions',
+          'materials',
+          'notes',
+          'year',
+          'updatedByUid',
+          'updatedByName',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(workId)
+        && existing().workspaceId == 'laaroussi-studio';
+
+      match /views/{viewId} {
+        allow get: if isVerifiedUser()
+          && isValidId(workId)
+          && isValidId(viewId)
+          && existing().workspaceId == 'laaroussi-studio'
+          && exists(/databases/$(database)/documents/works/$(workId));
+
+        allow list: if isVerifiedUser()
+          && existing().workspaceId == 'laaroussi-studio';
+
+        allow create: if isVerifiedUser()
+          && isValidId(workId)
+          && isValidId(viewId)
+          && isValidWorkView(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/works/$(workId)).data.workspaceId == 'laaroussi-studio';
+
+        allow update: if isVerifiedUser()
+          && isValidId(workId)
+          && isValidId(viewId)
+          && isValidWorkView(incoming())
+          && existing().workspaceId == 'laaroussi-studio'
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'label',
+            'imageUrl',
+            'sortOrder',
+            'updatedByUid',
+            'updatedAt'
+          ])
+          && get(/databases/$(database)/documents/works/$(workId)).data.workspaceId == 'laaroussi-studio';
+
+        allow delete: if isVerifiedUser()
+          && isValidId(workId)
+          && isValidId(viewId)
+          && existing().workspaceId == 'laaroussi-studio';
+      }
+    }
+  }
+}

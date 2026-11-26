@@ -1,0 +1,6 @@
+{
+  "name": "Atelier Work Catalog",
+  "description": "Office furniture and custom work showcase displaying studio-isolated pieces with reference pricing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
